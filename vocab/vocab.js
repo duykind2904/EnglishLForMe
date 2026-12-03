@@ -137,12 +137,15 @@ document.addEventListener("click", (e) => {
 // ---------------- Học 3000 từ vựng ----------------
 // Dữ liệu VOCAB nằm ở vocab-data.js (sinh từ file Excel bằng tools/build_vocab.py).
 
-const LESSON_SIZE = 100;
+const SIZE_OPTIONS = [10, 50, 100, 500, 1000, 3000];
 const LEARNED_KEY = "vocab:learned";
 const LESSON_KEY = "vocab:lesson";
-const LESSON_COUNT = Math.ceil(VOCAB.length / LESSON_SIZE);
 
 const learned = new Set(JSON.parse(localStorage.getItem(LEARNED_KEY) || "[]"));
+// Số từ mỗi bài (chọn được), mặc định 100.
+let LESSON_SIZE = loadOpt("lessonSize", 100);
+if(!SIZE_OPTIONS.includes(LESSON_SIZE)) LESSON_SIZE = 100;
+let LESSON_COUNT = Math.ceil(VOCAB.length / LESSON_SIZE);
 let lessonIndex = Math.min(Number(localStorage.getItem(LESSON_KEY)) || 0, LESSON_COUNT - 1);
 
 // Lưu các tùy chọn (ẩn từ đã thuộc, chế độ flashcard/quiz...) để mở lại trang vẫn giữ nguyên.
@@ -217,17 +220,41 @@ function renderLessonPicker(){
   lessonPicker.value = lessonIndex;
 }
 
-lessonPicker.addEventListener("change", () => {
-  lessonIndex = Number(lessonPicker.value);
-  localStorage.setItem(LESSON_KEY, lessonIndex);
+function reloadLesson(){
   listSearch = "";
+  listShown = LIST_LIMIT;
   renderList();
   startFlash();
   startQuiz();
+}
+
+lessonPicker.addEventListener("change", () => {
+  lessonIndex = Number(lessonPicker.value);
+  localStorage.setItem(LESSON_KEY, lessonIndex);
+  reloadLesson();
+});
+
+const sizePicker = document.getElementById("sizePicker");
+sizePicker.innerHTML = SIZE_OPTIONS.map(n =>
+  `<option value="${n}">${n >= VOCAB.length ? `Tất cả (${VOCAB.length} từ)` : `${n} từ`}</option>`
+).join("");
+sizePicker.value = LESSON_SIZE;
+
+sizePicker.addEventListener("change", () => {
+  // Giữ vị trí đang học: bài mới là bài chứa từ đầu tiên của bài cũ.
+  const firstWord = lessonIndex * LESSON_SIZE;
+  LESSON_SIZE = Number(sizePicker.value);
+  LESSON_COUNT = Math.ceil(VOCAB.length / LESSON_SIZE);
+  lessonIndex = Math.floor(firstWord / LESSON_SIZE);
+  saveOpt("lessonSize", LESSON_SIZE);
+  localStorage.setItem(LESSON_KEY, lessonIndex);
+  renderLessonPicker();
+  reloadLesson();
 });
 
 // ---------- Tab Danh sách ----------
 const LIST_LIMIT = 200;
+let listShown = LIST_LIMIT; // bài lớn (500+ từ): hiện dần từng đợt để trang không bị nặng
 let listSearch = "";
 let hideLearned = loadOpt("hideLearned", false);
 
@@ -246,7 +273,7 @@ function renderList(){
     </div>
     <div class="card">
       ${q ? `<p class="vc-note">Tìm thấy ${words.length} từ.</p>` : ""}
-      ${words.length ? words.slice(0, LIST_LIMIT).map(v => `
+      ${words.length ? words.slice(0, q ? LIST_LIMIT : listShown).map(v => `
         <div class="sentence-block${learned.has(v.id) ? " is-learned" : ""}">
           <div class="vc-word-head">
             <div class="en-row">
@@ -260,7 +287,8 @@ function renderList(){
           ${meaningHtml(v)}
           ${examplesHtml(v)}
         </div>`).join("") : `<div class="empty">Không có từ nào.</div>`}
-      ${words.length > LIST_LIMIT ? `<p class="vc-note">Chỉ hiện ${LIST_LIMIT} kết quả đầu tiên, hãy gõ cụ thể hơn.</p>` : ""}
+      ${q && words.length > LIST_LIMIT ? `<p class="vc-note">Chỉ hiện ${LIST_LIMIT} kết quả đầu tiên, hãy gõ cụ thể hơn.</p>` : ""}
+      ${!q && words.length > listShown ? `<div class="vc-nav"><button class="vc-btn" id="listMore">Hiện thêm (còn ${words.length - listShown} từ)</button></div>` : ""}
     </div>`;
 
   const search = document.getElementById("vocabSearch");
@@ -270,6 +298,13 @@ function renderList(){
     const s = document.getElementById("vocabSearch");
     s.focus();
     s.setSelectionRange(s.value.length, s.value.length);
+  });
+  const more = document.getElementById("listMore");
+  if(more) more.addEventListener("click", () => {
+    const y = window.scrollY;
+    listShown += LIST_LIMIT;
+    renderList();
+    window.scrollTo(0, y);
   });
   document.getElementById("hideLearned").addEventListener("change", (e) => {
     hideLearned = e.target.checked;
@@ -386,12 +421,23 @@ const WITH_MEANING = VOCAB.filter(v => v.vi);
 let quizMode = loadOpt("quizMode", "en-vi"); // en-vi: nhìn từ chọn nghĩa; vi-en: nhìn nghĩa chọn từ
 let quiz = null;
 
+// Lấy ngẫu nhiên 3 đáp án sai (bốc thăm thay vì trộn cả 3000 từ cho mỗi câu -> bài 3000 từ vẫn nhanh).
+function pickDistractors(v){
+  const picked = [];
+  while(picked.length < 3){
+    const o = WITH_MEANING[Math.floor(Math.random() * WITH_MEANING.length)];
+    if(o.id === v.id || o.vi === v.vi || o.w === v.w || picked.includes(o)) continue;
+    picked.push(o);
+  }
+  return picked;
+}
+
 function startQuiz(){
   const words = shuffle(lessonWords().filter(v => v.vi));
   quiz = {
     questions: words.map(v => ({
       word: v,
-      options: shuffle([v, ...shuffle(WITH_MEANING.filter(o => o.id !== v.id && o.vi !== v.vi && o.w !== v.w)).slice(0, 3)])
+      options: shuffle([v, ...pickDistractors(v)])
     })),
     pos: 0,
     score: 0,
