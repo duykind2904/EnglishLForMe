@@ -3,21 +3,32 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Chọn Ngôn Ngữ Để Học</title>
+<title>Học Ngoại Ngữ Mỗi Ngày</title>
 <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <div class="container">
 
-  <div class="header">
-    <h1>Bạn muốn học ngôn ngữ nào?</h1>
-    <div class="date">Chọn một ngôn ngữ để bắt đầu bài học hôm nay</div>
+  <div class="header home-header">
+    <div class="home-hello">Học mỗi ngày 👋</div>
+    <h1>Hôm nay học gì?</h1>
+    <div class="date" id="todayLabel"></div>
   </div>
 
-  <div class="lang-grid" id="langGrid"></div>
+  <h2 class="home-section-title">Bài hôm nay</h2>
+  <div class="home-grid" id="todayGrid"></div>
+
+  <div class="home-roadmap-head">
+    <h2 class="home-section-title">Lộ trình học</h2>
+    <div class="home-switch" id="courseSwitch"></div>
+  </div>
+  <div id="roadmap"></div>
 
 </div>
 
-<script src="assets/languages.js"></script>
+<!-- Dữ liệu bài học dùng chung với từng trang học -->
+<script src="english/lessons.js"></script>
+<script src="chinese/lessons-chinese.js"></script>
+<script src="assets/home.js"></script>
 </body>
 </html>

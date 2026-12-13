@@ -316,39 +316,242 @@
     color:var(--muted);
     padding:40px 20px;
   }
-  .lang-grid{
+  /* ---------- Trang chủ (index.html) ---------- */
+  .home-hello{
+    font-size:13px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+    opacity:0.85;
+  }
+  .home-section-title{
+    font-size:16px;
+    font-weight:700;
+    color:var(--muted);
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    margin:26px 0 12px;
+  }
+  .home-grid{
     display:grid;
-    grid-template-columns:repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
     gap:14px;
   }
-  .lang-card{
-    display:block;
+  .home-card{
+    display:flex;
+    flex-direction:column;
     background:var(--card);
     border:1px solid var(--border);
     border-radius:var(--radius);
-    padding:26px 20px;
-    text-align:center;
-    text-decoration:none;
-    color:var(--text);
-    transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    padding:18px;
   }
-  .lang-card:hover{
-    transform:translateY(-2px);
-    border-color:var(--primary);
-    box-shadow:0 8px 20px rgba(0,0,0,0.35);
+  .hc-head{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-bottom:12px;
   }
-  .lang-flag{
-    font-size:40px;
-    margin-bottom:10px;
-  }
-  .lang-name{
-    font-size:18px;
-    font-weight:700;
+  .hc-flag{ font-size:28px; line-height:1; }
+  .hc-name{ font-size:17px; font-weight:700; }
+  .hc-phase{
+    font-size:12px;
+    color:var(--accent);
+    font-weight:600;
     margin-bottom:6px;
   }
-  .lang-desc{
+  .hc-topic{
+    font-size:16px;
+    font-weight:600;
+    line-height:1.35;
+  }
+  .hc-topic-en{
     font-size:13px;
     color:var(--muted);
+    margin-top:3px;
+  }
+  .hc-progress{
+    height:6px;
+    border-radius:3px;
+    background:var(--surface);
+    overflow:hidden;
+    margin-top:14px;
+  }
+  .hc-progress-bar{
+    height:100%;
+    background:var(--primary);
+    border-radius:3px;
+  }
+  .hc-progress-bar.green{ background:var(--green); }
+  .hc-meta{
+    font-size:12px;
+    color:var(--muted);
+    margin-top:6px;
+  }
+  .hc-btn{
+    margin-top:auto;
+    align-self:flex-start;
+    background:var(--primary);
+    color:#fff;
+    text-decoration:none;
+    font-weight:600;
+    font-size:14px;
+    padding:9px 16px;
+    border-radius:9px;
+    transition:background .15s ease;
+  }
+  .hc-topic + .hc-btn,
+  .hc-topic-en + .hc-btn,
+  .hc-meta + .hc-btn{ margin-top:16px; }
+  .hc-btn:hover{ background:var(--primary-dark); }
+  .hc-notice{
+    display:flex;
+    gap:8px;
+    align-items:flex-start;
+    margin-top:14px;
+    padding:10px 12px;
+    border-radius:9px;
+    background:#2a2416;
+    border:1px solid #5a4a1f;
+    color:var(--text);
+    font-size:13px;
+    line-height:1.45;
+    text-decoration:none;
+  }
+  .hc-notice:hover{ border-color:#e8b93a; }
+  .badge{
+    display:inline-block;
+    white-space:nowrap;
+    font-size:11px;
+    font-weight:700;
+    padding:2px 8px;
+    border-radius:999px;
+    vertical-align:middle;
+  }
+  .badge-new{ background:#e8b93a; color:#2a2008; }
+  .badge-active{ background:var(--primary); color:#fff; }
+  .badge-done{ background:var(--green-soft); color:var(--green); border:1px solid var(--green-border); }
+  .home-roadmap-head{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    margin:26px 0 12px;
+  }
+  .home-roadmap-head .home-section-title{ margin:0; }
+  .home-switch{
+    display:flex;
+    gap:4px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:4px;
+  }
+  .home-switch button{
+    border:none;
+    background:transparent;
+    color:var(--muted);
+    font-size:13px;
+    font-weight:600;
+    padding:7px 12px;
+    border-radius:7px;
+    cursor:pointer;
+  }
+  .home-switch button.active{ background:var(--primary); color:#fff; }
+  .home-switch button:hover:not(.active){ background:var(--hover); }
+  .phase{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:16px;
+    margin-bottom:14px;
+  }
+  .phase-upcoming{ border-color:#5a4a1f; }
+  .phase-active{ border-color:var(--primary); }
+  .phase-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:10px;
+    margin-bottom:12px;
+  }
+  .phase-title{ font-size:17px; font-weight:700; }
+  .phase-level{
+    font-size:12px;
+    font-weight:600;
+    color:var(--accent);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:1px 6px;
+    margin-left:4px;
+  }
+  .phase-meta{ font-size:13px; color:var(--muted); margin-top:4px; }
+  .week{
+    border:1px solid var(--border);
+    border-radius:10px;
+    margin-top:8px;
+    background:var(--soft);
+  }
+  .week-current{ border-color:var(--primary); }
+  .week summary{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 14px;
+    cursor:pointer;
+    font-size:14px;
+    list-style:none;
+  }
+  .week summary::-webkit-details-marker{ display:none; }
+  .week summary::before{
+    content:"›";
+    color:var(--muted);
+    font-size:18px;
+    line-height:1;
+    transition:transform .15s ease;
+  }
+  .week[open] summary::before{ transform:rotate(90deg); }
+  .week-name{ font-weight:700; }
+  .week-range{ color:var(--muted); font-size:13px; }
+  .week-check{ color:var(--green); margin-left:auto; }
+  .week summary .badge{ margin-left:auto; }
+  .week-list{ padding:0 8px 8px; }
+  .lesson-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:9px 10px;
+    border-radius:8px;
+    color:var(--text);
+    text-decoration:none;
+  }
+  .lesson-row:hover{ background:var(--hover); }
+  .lesson-row.past{ opacity:0.55; }
+  .lesson-row.today{ background:var(--pressed); }
+  .lr-date{
+    flex:0 0 46px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    font-size:12px;
+    color:var(--muted);
+  }
+  .lr-date b{ color:var(--text); font-size:13px; }
+  .lr-topic{ flex:1; min-width:0; display:flex; flex-direction:column; }
+  .lr-vi{ font-size:14px; font-weight:600; }
+  .lr-en{ font-size:12px; color:var(--muted); margin-top:2px; }
+  .lr-go{ color:var(--muted); font-size:20px; }
+  .tag-review{
+    font-size:11px;
+    font-weight:600;
+    color:#e8b93a;
+    border:1px solid #5a4a1f;
+    border-radius:5px;
+    padding:0 5px;
+    vertical-align:middle;
+  }
+  @media (max-width:520px){
+    .phase-head{ flex-direction:column; }
+    .home-roadmap-head{ flex-direction:column; align-items:flex-start; }
   }
   /* ---------- Trang 3000 từ vựng (vocab.html) ---------- */
   .vc-progress{
