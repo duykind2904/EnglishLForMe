@@ -567,8 +567,13 @@
     background:#fff;
     transition:width .3s ease;
   }
-  .vc-reset-btn{
+  .vc-header-actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
     margin-top:10px;
+  }
+  .vc-reset-btn{
     font-size:12px;
     padding:4px 10px;
     border-radius:6px;

@@ -22,7 +22,11 @@
     <h1>3000 Từ Vựng Tiếng Anh</h1>
     <div class="date" id="progressLabel"></div>
     <div class="vc-progress"><div class="vc-progress-bar" id="progressBar"></div></div>
-    <button class="vc-reset-btn" id="resetLevels" title="Xoá cấp của tất cả các từ, học lại từ đầu">↺ Bắt đầu lại</button>
+    <div class="vc-header-actions">
+      <button class="vc-reset-btn" id="syncBtn" title="Đồng bộ tiến độ giữa các máy qua GitHub Gist">☁ Đồng bộ GitHub</button>
+      <button class="vc-reset-btn" id="syncOff" title="Ngắt đồng bộ trên máy này" hidden>✕</button>
+      <button class="vc-reset-btn" id="resetLevels" title="Xoá cấp của tất cả các từ, học lại từ đầu">↺ Bắt đầu lại</button>
+    </div>
   </div>
 
   <div class="tabs">
@@ -41,5 +45,6 @@
 
 <script src="vocab-data.js"></script>
 <script src="vocab.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

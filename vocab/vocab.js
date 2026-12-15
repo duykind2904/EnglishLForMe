@@ -147,6 +147,10 @@ const MAX_LEVEL = 5;
 const ALL_LEVELS = [0, 1, 2, 3, 4, 5];
 const levelName = lv => `Cấp ${lv}`;
 const levels = loadLevels();
+// Thời điểm đổi cấp của từng từ + thời điểm "Bắt đầu lại": dùng để gộp tiến độ giữa các máy (xem sync.js).
+const TIME_KEY = "vocab:levelTime";
+const RESET_KEY = "vocab:resetAt";
+const levelTimes = JSON.parse(localStorage.getItem(TIME_KEY) || "{}");
 
 function loadLevels(){
   const raw = localStorage.getItem(LEVEL_KEY);
@@ -164,11 +168,31 @@ function levelOf(id){
 
 function setLevel(id, lv){
   lv = Math.max(0, Math.min(MAX_LEVEL, lv));
-  if(lv) levels[id] = lv; else delete levels[id];
-  localStorage.setItem(LEVEL_KEY, JSON.stringify(levels));
+  // Giữ cả cấp 0 (kèm thời điểm) để khi đồng bộ, việc tụt về 0 vẫn thắng cấp cũ ở máy khác.
+  levels[id] = lv;
+  levelTimes[id] = Date.now();
+  saveLevels();
   renderProgress();
   renderLessonPicker();
   renderFilter();
+  if(typeof scheduleSync === "function") scheduleSync();
+}
+
+function saveLevels(){
+  localStorage.setItem(LEVEL_KEY, JSON.stringify(levels));
+  localStorage.setItem(TIME_KEY, JSON.stringify(levelTimes));
+}
+
+// Vẽ lại mọi thứ sau khi tiến độ được cập nhật từ máy khác (không làm lại bài kiểm tra đang dở).
+function refreshAfterSync(){
+  renderProgress();
+  renderLessonPicker();
+  renderFilter();
+  renderList();
+  const pos = flashPos;
+  startFlash();
+  flashPos = Math.min(pos, Math.max(flashWords.length - 1, 0));
+  renderFlash();
 }
 
 // Số từ mỗi bài (chọn được), mặc định 100.
@@ -591,7 +615,7 @@ function renderQuiz(){
 // ---------- Chung ----------
 // Bắt đầu lại: đưa tất cả các từ về cấp 0 (xoá cả dữ liệu "đã thuộc" cũ để không bị chuyển lại thành cấp 5).
 document.getElementById("resetLevels").addEventListener("click", () => {
-  const studied = Object.keys(levels).length;
+  const studied = Object.values(levels).filter(Boolean).length;
   if(!studied){
     alert("Chưa có từ nào được học, không cần bắt đầu lại.");
     return;
@@ -599,12 +623,15 @@ document.getElementById("resetLevels").addEventListener("click", () => {
   if(!confirm(`Xoá cấp của ${studied} từ đã học và bắt đầu lại từ đầu?
 Không hoàn tác được.`)) return;
   Object.keys(levels).forEach(id => delete levels[id]);
-  localStorage.setItem(LEVEL_KEY, JSON.stringify(levels));
+  Object.keys(levelTimes).forEach(id => delete levelTimes[id]);
+  saveLevels();
+  localStorage.setItem(RESET_KEY, Date.now());
   localStorage.removeItem(OLD_LEARNED_KEY);
   renderProgress();
   renderLessonPicker();
   renderFilter();
   reloadLesson();
+  if(typeof scheduleSync === "function") scheduleSync();
 });
 
 // Đổi cấp bằng tay (ô chọn cấp trong Danh sách / Flashcard).
