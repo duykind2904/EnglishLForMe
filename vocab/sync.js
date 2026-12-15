@@ -148,7 +148,9 @@ function syncNow(){
     .catch(e => {
       console.error(e);
       if(e.status === 401) setSyncStatus("⚠ Token sai/hết hạn", "Token không dùng được. Bấm ✕ để ngắt rồi kết nối lại bằng token mới.");
-      else setSyncStatus("⚠ Lỗi đồng bộ", "Không kết nối được GitHub (mất mạng?). Bấm để thử lại.");
+      // Token thiếu quyền gist: GitHub trả 404 (token classic) hoặc 403 (token fine-grained) thay vì 401.
+      else if(e.status === 403 || e.status === 404) setSyncStatus(`⚠ Token thiếu quyền gist (${e.status})`, "Bấm ✕ để ngắt, tạo token mới có tích quyền \"gist\" rồi kết nối lại.");
+      else setSyncStatus(`⚠ Lỗi đồng bộ (${e.status || e.message})`, "Không kết nối được GitHub (mất mạng?). Bấm để thử lại.");
     })
     .finally(() => {
       syncing = null;
