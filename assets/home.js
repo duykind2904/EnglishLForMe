@@ -144,8 +144,14 @@ function courseCard({ course, sorted, phases }){
 }
 
 function vocabCard(){
+  // Cấp 5 = đã thuộc (xem vocab/vocab.js). Chưa có dữ liệu cấp thì dùng danh sách "đã thuộc" cũ.
   let learned = 0;
-  try { learned = JSON.parse(localStorage.getItem("vocab:learned") || "[]").length; } catch(e){}
+  try {
+    const levels = localStorage.getItem("vocab:level");
+    learned = levels
+      ? Object.values(JSON.parse(levels)).filter(lv => lv === 5).length
+      : JSON.parse(localStorage.getItem("vocab:learned") || "[]").length;
+  } catch(e){}
   const pct = Math.round(learned / VOCAB_TOTAL * 100);
   return `
     <div class="home-card">

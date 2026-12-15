@@ -567,6 +567,21 @@
     background:#fff;
     transition:width .3s ease;
   }
+  .vc-reset-btn{
+    margin-top:10px;
+    font-size:12px;
+    padding:4px 10px;
+    border-radius:6px;
+    border:1px solid rgba(255,255,255,0.5);
+    background:transparent;
+    color:#fff;
+    opacity:0.85;
+    cursor:pointer;
+  }
+  .vc-reset-btn:hover{
+    opacity:1;
+    background:rgba(255,255,255,0.15);
+  }
   .vc-toolbar{
     display:flex;
     flex-wrap:wrap;
@@ -590,8 +605,7 @@
     background:var(--surface);
     color:var(--text);
   }
-  .vc-btn,
-  .vc-learned-btn{
+  .vc-btn{
     font-size:14px;
     font-weight:600;
     padding:8px 14px;
@@ -601,8 +615,7 @@
     color:var(--primary);
     cursor:pointer;
   }
-  .vc-btn:hover:not(:disabled),
-  .vc-learned-btn:hover{
+  .vc-btn:hover:not(:disabled){
     background:var(--hover);
   }
   .vc-btn:disabled{
@@ -614,15 +627,36 @@
     border-color:var(--primary);
     color:#fff;
   }
-  .vc-learned-btn{
+  /* Cấp từ vựng: 0..5 (5 = đã thuộc) */
+  .lv-0{ --lv:var(--muted); }
+  .lv-1{ --lv:#ff7b7b; }
+  .lv-2{ --lv:#ffa94d; }
+  .lv-3{ --lv:#ffd43b; }
+  .lv-4{ --lv:#a9e34b; }
+  .lv-5{ --lv:var(--green); }
+  .vc-filter{ gap:8px 14px; }
+  .vc-filter-label{ color:var(--muted); }
+  .vc-lv{ color:var(--lv); }
+  .vc-lv small{ color:var(--muted); }
+  .vc-scope{ margin-left:auto; }
+  .vc-level-select{
     font-size:12px;
-    padding:5px 10px;
-    color:var(--muted);
+    font-weight:600;
+    padding:5px 8px;
+    border-radius:8px;
+    border:1px solid var(--lv);
+    background:var(--surface);
+    color:var(--lv);
+    cursor:pointer;
   }
-  .vc-learned-btn.on{
-    background:var(--green-soft);
-    border-color:var(--green-border);
-    color:var(--green);
+  .vc-level-select option{ color:var(--text); }
+  .vc-lv-badge{
+    display:inline-block;
+    font-weight:600;
+    color:var(--lv);
+    border:1px solid var(--lv);
+    border-radius:6px;
+    padding:0 6px;
   }
   .vc-word-head{
     display:flex;
@@ -635,7 +669,7 @@
     color:var(--muted);
     min-width:32px;
   }
-  .sentence-block.is-learned .en{
+  .sentence-block.lv-5 .en{
     color:var(--green);
   }
   .vc-type{
