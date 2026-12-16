@@ -142,7 +142,8 @@ const LEVEL_KEY = "vocab:level";
 const OLD_LEARNED_KEY = "vocab:learned"; // dữ liệu cũ (đã thuộc / chưa thuộc), chỉ dùng để chuyển sang cấp
 const LESSON_KEY = "vocab:lesson";
 
-// Mỗi từ có 1 cấp từ 0 đến 5 (0 = chưa thuộc chút nào). Kiểm tra đúng +1 cấp, sai -1 cấp. Cấp 5 = đã thuộc.
+// Mỗi từ có 1 cấp từ 0 đến 5 (0 = chưa thuộc chút nào). Tăng cấp bằng nút +/− ở Flashcard;
+// Kiểm tra không bao giờ tăng cấp, chỉ hạ 1 cấp khi trả lời sai. Cấp 5 = đã thuộc.
 const MAX_LEVEL = 5;
 const ALL_LEVELS = [0, 1, 2, 3, 4, 5];
 const levelName = lv => `Cấp ${lv}`;
@@ -445,7 +446,11 @@ function renderFlash(){
       </div>
       <div class="vc-nav">
         <button class="vc-btn" id="flashPrev" ${flashPos === 0 ? "disabled" : ""}>← Trước</button>
-        ${levelSelect(v.id)}
+        <span class="vc-level-step">
+          <button class="vc-btn vc-step-btn" data-step="-1" ${levelOf(v.id) === 0 ? "disabled" : ""} title="Hạ 1 cấp (phím -)" aria-label="Hạ 1 cấp">−</button>
+          ${levelSelect(v.id)}
+          <button class="vc-btn vc-step-btn" data-step="1" ${levelOf(v.id) === MAX_LEVEL ? "disabled" : ""} title="Tăng 1 cấp (phím +)" aria-label="Tăng 1 cấp">+</button>
+        </span>
         <button class="vc-btn" id="flashNext" ${flashPos === flashWords.length - 1 ? "disabled" : ""}>Sau →</button>
       </div>`;
 
@@ -453,6 +458,8 @@ function renderFlash(){
       if(e.target.closest(".speak-btn")) return;
       flipFlash();
     });
+    panel.querySelectorAll("[data-step]").forEach(b =>
+      b.addEventListener("click", () => stepFlashLevel(Number(b.dataset.step))));
     document.getElementById("flashPrev").addEventListener("click", () => moveFlash(-1));
     document.getElementById("flashNext").addEventListener("click", () => moveFlash(1));
   }
@@ -478,11 +485,26 @@ function moveFlash(step){
   renderFlash();
 }
 
+// Nút +/− ở Flashcard: đổi cấp thẻ đang xem. Thẻ vẫn ở lại màn hình (dù ra khỏi bộ lọc cấp)
+// để bấm liền nhiều lần được; bộ thẻ được lọc lại khi đổi bộ lọc / trộn thẻ.
+function stepFlashLevel(step){
+  const v = flashWords[flashPos];
+  if(!v) return;
+  const lv = levelOf(v.id);
+  const next = Math.max(0, Math.min(MAX_LEVEL, lv + step));
+  if(next === lv) return;
+  setLevel(v.id, next);
+  renderList();
+  renderFlash();
+}
+
 document.addEventListener("keydown", (e) => {
   if(!document.getElementById("panel-flash").classList.contains("active")) return;
   if(e.target.matches("input, select, textarea, button")) return;
   if(e.key === "ArrowLeft") moveFlash(-1);
   else if(e.key === "ArrowRight") moveFlash(1);
+  else if(e.key === "+" || e.key === "=") stepFlashLevel(1);
+  else if(e.key === "-") stepFlashLevel(-1);
   else if(e.key === " "){
     e.preventDefault();
     flipFlash();
@@ -517,7 +539,6 @@ function startQuiz(){
     score: 0,
     answered: null,
     change: null, // [cấp cũ, cấp mới] của câu vừa trả lời
-    up: 0,
     down: 0
   };
   renderQuiz();
@@ -541,7 +562,7 @@ function renderQuiz(){
     const perfect = quiz.score === quiz.questions.length;
     panel.innerHTML = modeBar + `<div class="card empty vc-quiz-result">
         Kết quả: <b>${quiz.score} / ${quiz.questions.length}</b> câu đúng${perfect ? "<br>Xuất sắc! 🎉" : ""}
-        <br><small>Lên cấp ${quiz.up} từ · Xuống cấp ${quiz.down} từ</small>
+        <br><small>Xuống cấp ${quiz.down} từ · Trả lời đúng không tự tăng cấp, tăng bằng nút + ở Flashcard</small>
       </div>`;
   }else{
     const q = quiz.questions[quiz.pos];
@@ -579,15 +600,16 @@ function renderQuiz(){
     const answer = (answerId) => {
       quiz.answered = answerId;
       const correct = answerId === q.word.id;
-      // Đúng: lên 1 cấp (tối đa 5). Sai / Không biết: xuống 1 cấp (thấp nhất là cấp 0), không bao giờ tăng.
-      const newLv = correct ? Math.min(MAX_LEVEL, lvNow + 1) : Math.max(0, lvNow - 1);
+      // Đúng: giữ nguyên cấp (muốn tăng thì bấm + ở Flashcard). Sai / Không biết: xuống 1 cấp (thấp nhất là cấp 0).
+      const newLv = correct ? lvNow : Math.max(0, lvNow - 1);
       if(correct) quiz.score++;
-      if(newLv > lvNow) quiz.up++;
       if(newLv < lvNow) quiz.down++;
       quiz.change = [lvNow, newLv];
-      setLevel(q.word.id, newLv);
-      renderList();
-      renderFlash();
+      if(newLv !== lvNow){
+        setLevel(q.word.id, newLv);
+        renderList();
+        renderFlash();
+      }
       if(quizMode === "vi-en") speak(q.word.w);
       renderQuiz();
     };

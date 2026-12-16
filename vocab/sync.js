@@ -10,9 +10,12 @@ const TOKEN_URL = "https://github.com/settings/tokens/new?scopes=gist&descriptio
 
 const syncBtn = document.getElementById("syncBtn");
 const syncOff = document.getElementById("syncOff");
+const SYNC_DELAY = 30000; // đổi cấp xong, gom thay đổi trong 30 giây rồi mới đẩy lên Gist 1 lần
 let syncTimer = null;
+let retryTimer = null;  // thử lại sau khi GitHub tạm chặn vì gọi quá nhiều
 let syncing = null;     // Promise của lượt đồng bộ đang chạy
 let syncAgain = false;  // có thay đổi mới trong lúc đang đồng bộ -> chạy thêm 1 lượt
+let lastSyncAt = 0;
 
 function syncToken(){
   return localStorage.getItem(TOKEN_KEY);
@@ -35,8 +38,19 @@ async function gh(path, options = {}){
     }
   });
   if(!res.ok){
-    const err = new Error("GitHub " + res.status);
+    let message = "";
+    try { message = (await res.json()).message || ""; } catch(e){}
+    const err = new Error(`GitHub ${res.status}${message ? ": " + message : ""}`);
     err.status = res.status;
+    err.ghMessage = message;
+    // GitHub trả 403/429 khi gọi quá dày (giới hạn tần suất) — không phải lỗi quyền.
+    const retryAfter = Number(res.headers.get("retry-after")) || 0;
+    const resetAt = Number(res.headers.get("x-ratelimit-reset")) || 0;
+    if((res.status === 403 || res.status === 429) &&
+       (retryAfter || res.headers.get("x-ratelimit-remaining") === "0" || /rate limit|abuse/i.test(message))){
+      err.rateLimited = true;
+      err.retryAfter = retryAfter || (resetAt ? Math.max(resetAt - Date.now() / 1000, 0) : 0) || 60;
+    }
     throw err;
   }
   return res.json();
@@ -139,18 +153,31 @@ function syncNow(){
     syncAgain = true;
     return syncing;
   }
+  clearTimeout(syncTimer);
+  syncTimer = null;
+  clearTimeout(retryTimer);
+  retryTimer = null;
   setSyncStatus("☁ Đang đồng bộ…");
   syncing = syncOnce()
     .then(() => {
+      lastSyncAt = Date.now();
       const time = new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
       setSyncStatus(`☁ Đã đồng bộ ${time}`, "Bấm để đồng bộ ngay");
     })
     .catch(e => {
       console.error(e);
-      if(e.status === 401) setSyncStatus("⚠ Token sai/hết hạn", "Token không dùng được. Bấm ✕ để ngắt rồi kết nối lại bằng token mới.");
+      const detail = e.ghMessage ? `\nGitHub báo: ${e.ghMessage}` : "";
+      if(e.rateLimited){
+        // Tiến độ vẫn lưu trên máy; tự đẩy lên khi GitHub cho gọi lại.
+        const wait = Math.min(Math.ceil(e.retryAfter), 3600);
+        setSyncStatus(`⏳ GitHub tạm giới hạn, thử lại sau ${wait < 120 ? wait + " giây" : Math.ceil(wait / 60) + " phút"}`,
+          "Gọi GitHub quá dày nên bị tạm chặn. Tiến độ vẫn lưu trên máy, sẽ tự đồng bộ lại." + detail);
+        retryTimer = setTimeout(() => { retryTimer = null; syncNow(); }, wait * 1000);
+      }
+      else if(e.status === 401) setSyncStatus("⚠ Token sai/hết hạn", "Token không dùng được. Bấm ✕ để ngắt rồi kết nối lại bằng token mới." + detail);
       // Token thiếu quyền gist: GitHub trả 404 (token classic) hoặc 403 (token fine-grained) thay vì 401.
-      else if(e.status === 403 || e.status === 404) setSyncStatus(`⚠ Token thiếu quyền gist (${e.status})`, "Bấm ✕ để ngắt, tạo token mới có tích quyền \"gist\" rồi kết nối lại.");
-      else setSyncStatus(`⚠ Lỗi đồng bộ (${e.status || e.message})`, "Không kết nối được GitHub (mất mạng?). Bấm để thử lại.");
+      else if(e.status === 403 || e.status === 404) setSyncStatus(`⚠ Token thiếu quyền gist (${e.status})`, "Bấm ✕ để ngắt, tạo token mới có tích quyền \"gist\" rồi kết nối lại." + detail);
+      else setSyncStatus(`⚠ Lỗi đồng bộ (${e.status || e.message})`, "Không kết nối được GitHub (mất mạng?). Bấm để thử lại." + detail);
     })
     .finally(() => {
       syncing = null;
@@ -162,11 +189,11 @@ function syncNow(){
   return syncing;
 }
 
-// Gọi từ vocab.js mỗi khi đổi cấp: gom lại, 3 giây sau mới đẩy lên.
+// Gọi từ vocab.js mỗi khi đổi cấp: lần đổi đầu tiên hẹn giờ, mọi thay đổi trong 30 giây đó
+// được gom vào 1 lần lưu (không dời giờ, nên học liên tục vẫn lưu đều mỗi 30 giây).
 function scheduleSync(){
-  if(!syncToken()) return;
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => { syncTimer = null; syncNow(); }, 3000);
+  if(!syncToken() || syncTimer || retryTimer) return;
+  syncTimer = setTimeout(() => { syncTimer = null; syncNow(); }, SYNC_DELAY);
 }
 
 syncBtn.addEventListener("click", () => {
@@ -194,6 +221,8 @@ syncOff.addEventListener("click", () => {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(GIST_KEY);
   clearTimeout(syncTimer);
+  clearTimeout(retryTimer);
+  syncTimer = retryTimer = null;
   setSyncStatus("☁ Đồng bộ GitHub", "Đồng bộ tiến độ giữa các máy qua GitHub Gist");
 });
 
@@ -201,12 +230,9 @@ syncOff.addEventListener("click", () => {
 document.addEventListener("visibilitychange", () => {
   if(!syncToken()) return;
   if(document.visibilityState === "hidden"){
-    if(syncTimer){
-      clearTimeout(syncTimer);
-      syncTimer = null;
-      syncNow();
-    }
-  }else{
+    if(syncTimer) syncNow();
+  }else if(!retryTimer && Date.now() - lastSyncAt > SYNC_DELAY){
+    // Chuyển tab qua lại liên tục thì không tải lại mỗi lần — chỉ khi đã quá 30 giây.
     syncNow();
   }
 });

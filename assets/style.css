@@ -655,6 +655,17 @@
     cursor:pointer;
   }
   .vc-level-select option{ color:var(--text); }
+  .vc-level-step{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+  }
+  .vc-step-btn{
+    min-width:38px;
+    font-size:18px;
+    line-height:1;
+    padding:6px 10px;
+  }
   .vc-lv-badge{
     display:inline-block;
     font-weight:600;
@@ -757,6 +768,7 @@
     display:flex;
     justify-content:center;
     align-items:center;
+    flex-wrap:wrap;
     gap:10px;
     margin-top:14px;
   }
